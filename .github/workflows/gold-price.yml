@@ -1,0 +1,33 @@
+name: Daily gold price
+
+on:
+  schedule:
+    # Times are UTC. 05:07 UTC = 10:37 AM IST.
+    # (Odd minute on purpose: runs at :00 are often delayed by GitHub.)
+    - cron: "7 5 * * *"
+  workflow_dispatch: # adds a "Run workflow" button for manual testing
+
+permissions:
+  contents: write # lets the job commit the CSV back to the repo
+
+jobs:
+  scrape:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm install
+
+      - run: node scrape.js
+
+      - name: Commit the updated CSV
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add gold-prices.csv
+          git diff --staged --quiet || git commit -m "Gold price $(TZ=Asia/Kolkata date +%F)"
+          git push
