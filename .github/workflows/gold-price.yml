@@ -4,7 +4,7 @@ on:
   schedule:
     # Times are UTC. 05:07 UTC = 10:37 AM IST.
     # (Odd minute on purpose: runs at :00 are often delayed by GitHub.)
-    - cron: "7 5 * * *"
+    - cron: "30 16 * * *"
   workflow_dispatch: # adds a "Run workflow" button for manual testing
 
 permissions:
