@@ -1,0 +1,60 @@
+// Fetches today's 24K and 22K gold rates (per gram) from natarajjewellery.com
+// and appends them to gold-prices.csv
+// Run locally with:  node scrape.js
+
+import * as cheerio from "cheerio";
+import fs from "fs";
+
+const URL = "https://natarajjewellery.com/";
+const FILE = "gold-prices.csv";
+const HEADER = "date,gold_24k,gold_22k\n";
+
+// The site shows each rate in a box like:
+//   <div class="gold-box" data-price="13450" data-gram="1">
+//     <h4>24 Carat Gold</h4> ...
+// The number is in the HTML; the "₹ 13,450 /1g" text is filled in by JavaScript.
+export function parseRates(html) {
+  const $ = cheerio.load(html);
+  const rates = {};
+  $(".gold-box").each((_, el) => {
+    const label = $(el).find("h4").text().trim().toLowerCase();
+    const price = ($(el).attr("data-price") || "").replace(/[^\d.]/g, "");
+    if (label.startsWith("24 carat")) rates.gold_24k = price;
+    if (label.startsWith("22 carat")) rates.gold_22k = price;
+  });
+  return rates;
+}
+
+async function main() {
+  const res = await fetch(URL, {
+    headers: { "User-Agent": "Mozilla/5.0 (gold-tracker; daily, 1 request)" },
+  });
+  if (!res.ok) throw new Error(`Site returned HTTP ${res.status}`);
+
+  const { gold_24k, gold_22k } = parseRates(await res.text());
+  if (!gold_24k || !gold_22k) {
+    throw new Error(`Rates not found (24K="${gold_24k}", 22K="${gold_22k}"). The site layout may have changed.`);
+  }
+
+  // Today's date in India time, e.g. 2026-12-05
+  const date = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+
+  if (!fs.existsSync(FILE)) fs.writeFileSync(FILE, HEADER);
+  const csv = fs.readFileSync(FILE, "utf8");
+
+  if (csv.includes(`\n${date},`)) {
+    console.log(`Already have rates for ${date}, skipping.`);
+    return;
+  }
+
+  fs.appendFileSync(FILE, `${date},${gold_24k},${gold_22k}\n`);
+  console.log(`Saved ${date}: 24K ₹${gold_24k}/g, 22K ₹${gold_22k}/g`);
+}
+
+// Only run when executed directly (not when imported for testing)
+if (import.meta.url === `file://${process.argv[1]}`) {
+  main().catch((err) => {
+    console.error(err.message);
+    process.exit(1); // makes the GitHub Action show as failed so you notice
+  });
+}
