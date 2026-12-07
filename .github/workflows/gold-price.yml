@@ -2,9 +2,10 @@ name: Daily gold price
 
 on:
   schedule:
-    # Times are UTC. 17:03 UTC = 10:33 PM IST.
+    # Time zone is set explicitly below, so this cron is IST (not UTC).
     # (Odd minute on purpose: runs at :00 are often delayed by GitHub.)
-    - cron: "3 17 * * *"
+    - cron: "33 22 * * *"   # 10:33 PM IST
+      timezone: "Asia/Kolkata"
   workflow_dispatch: # adds a "Run workflow" button for manual testing
 
 permissions:
